@@ -1,0 +1,27 @@
+name: tozala
+run-name: "Muddati o'tgan fayllarni o'chirish"
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  tozala:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: "Muddati o'tganlarni o'chirish"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          hozir=$(date +%s)
+          gh api "repos/$GH_REPO/releases?per_page=100" --paginate --jq '.[].tag_name' | while read -r t; do
+            case "$t" in u-*) ;; *) continue ;; esac
+            m=${t##*-}
+            case "$m" in ''|*[!0-9]*) continue ;; esac
+            if [ "$m" -gt 0 ] && [ "$m" -lt "$hozir" ]; then
+              gh release delete "$t" --cleanup-tag -y && echo "O'chirildi: $t"
+            fi
+          done
